@@ -1,0 +1,16 @@
+{
+  "name": "duolink",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "DuoLink: end-to-end encrypted chat that works online (internet) and offline (SMS)",
+  "scripts": {
+    "start": "node server/relay.js",
+    "test": "npm run test:core && npm run test:integration",
+    "test:core": "node src/core/test.mjs && node src/core/test-group.mjs && node src/core/test-transport.mjs",
+    "test:integration": "node test/integration.test.mjs && node test/sms-real.test.mjs",
+    "test:ui": "python3 test/ui.e2e.py http://localhost:3111 && python3 test/ui.attack.e2e.py http://localhost:3111",
+    "build:www": "node scripts/build-www.mjs"
+  },
+  "engines": { "node": ">=22" }
+}

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DuoLink</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<div id="app">
+  <!-- START -->
+  <section id="s-start" class="screen">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="9" cy="14" r="6" stroke="#22d3ee" stroke-width="2.5"/><circle cx="19" cy="14" r="6" stroke="#a78bfa" stroke-width="2.5"/></svg><h1>DuoLink</h1></div>
+    <p class="muted">Encrypted chat that works online and offline.</p>
+    <label for="name">Your username</label>
+    <input id="name" maxlength="16" autocomplete="off" placeholder="e.g. riya">
+    <label for="phone">Your phone number for offline SMS (optional on the web, needed in the Android app)</label>
+    <input id="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="off" placeholder="e.g. +919876543210">
+    <p class="hint">Only the people in your chat (and the relay) see this number.</p>
+    <div class="card">
+      <h2>Create a chat</h2>
+      <label for="cap">How many people (2 to 10)</label>
+      <input id="cap" type="number" min="2" max="10" value="2">
+      <p class="hint" id="capHint">Up to 4 people can fall back to SMS when offline. Above 4, the chat uses the internet only.</p>
+      <button id="btnCreate" class="primary">Create chat</button>
+    </div>
+    <div class="card">
+      <h2>Join a chat</h2>
+      <label for="code">Session code</label>
+      <input id="code" maxlength="14" autocomplete="off" placeholder="XXXX-XXXX-XXXX">
+      <button id="btnJoin">Join</button>
+    </div>
+    <p id="startErr" class="err" role="alert"></p>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="s-lobby" class="screen hidden">
+    <h2>Waiting room</h2>
+    <div class="card center"><div class="hint">Session code (single use, expires in 5 minutes)</div><div id="codeBig" class="code"></div>
+      <p class="hint">Share it by call or message. Anyone who joins needs the host's approval.</p></div>
+    <h3>Members <span id="memCount" class="muted"></span></h3>
+    <ul id="memList" class="list"></ul>
+    <div id="reqBox"></div>
+    <button id="btnStart" class="primary hidden">Start chat</button>
+    <p id="lobbyMsg" class="muted"></p>
+    <label class="check"><input type="checkbox" id="attack"> Attacker simulation (demo): the relay swaps public keys</label>
+    <p id="lobbyErr" class="err" role="alert"></p>
+  </section>
+
+  <!-- VERIFY -->
+  <section id="s-verify" class="screen hidden">
+    <div class="shield ok" aria-hidden="true">&#128737;</div>
+    <h2 id="verTitle">Checking keys...</h2>
+    <p class="muted center" id="verText">Each phone proves it saw the same keys.</p>
+    <div class="card center"><div class="hint">Shared fingerprint</div><div id="fp" class="code"></div></div>
+    <ul id="proofList" class="list"></ul>
+    <p class="muted center">Compare the fingerprint with the other people on a <b>different channel</b> (a phone call, or in person).</p>
+    <button id="btnMatch" class="primary" disabled>Fingerprints match</button>
+    <button id="btnNoMatch" class="danger">They do not match</button>
+  </section>
+
+  <!-- ALERT -->
+  <section id="s-alert" class="screen hidden alert">
+    <div class="shield bad" aria-hidden="true">&#9888;</div>
+    <h2>Security warning</h2>
+    <p class="center" id="alertText"></p>
+    <div class="card dark"><div class="row"><span>Your fingerprint</span><b id="aMine" class="mono"></b></div><div class="row"><span>Their fingerprint</span><b id="aTheirs" class="mono warn"></b></div><div class="row"><span>Key proof</span><b class="bad">Failed</b></div></div>
+    <p class="hint center">The chat is blocked. Do not share anything. End the session, make a new code and send it by a different channel.</p>
+    <button id="btnAlertEnd" class="danger">End session and wipe</button>
+  </section>
+
+  <!-- CHAT -->
+  <section id="s-chat" class="screen hidden chat">
+    <header class="top">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="9" cy="14" r="6" stroke="#22d3ee" stroke-width="2.5"/><circle cx="19" cy="14" r="6" stroke="#a78bfa" stroke-width="2.5"/></svg>
+      <b>DuoLink</b><span id="burn" class="muted small"></span>
+      <button id="btnMenu" class="dots" aria-label="More options" aria-haspopup="true" aria-expanded="false"><i></i><i></i><i></i></button>
+    </header>
+    <div class="who">
+      <div class="avatar" id="avatar">R</div>
+      <div class="whoText"><div id="chatTitle" class="title"></div><div class="sub"><span aria-hidden="true">&#128274;</span> <span id="chatSub"></span></div></div>
+      <div id="presence" class="presence" role="img"></div>
+    </div>
+    <div id="notice" class="notice hidden" role="status"></div>
+    <div id="msgs" class="msgs" aria-live="polite"></div>
+    <form id="composer" class="composer" autocomplete="off">
+      <input id="msgInput" aria-label="Message" placeholder="Type a message" maxlength="400">
+      <button class="send" aria-label="Send">&#10148;</button>
+    </form>
+    <div id="menu" class="menu hidden" role="menu">
+      <div class="menuHead">Connection</div>
+      <button role="menuitemradio" data-mode="AUTO">Auto (recommended)</button>
+      <button role="menuitemradio" data-mode="INTERNET">Internet only</button>
+      <button role="menuitemradio" data-mode="SMS" id="mSms">SMS only (4 people or fewer)</button>
+      <p class="hint">Auto uses the internet when it is on and SMS when it is off. Groups above 4 always use the internet.</p>
+      <div class="sep"></div>
+      <button id="mOffline" role="menuitemcheckbox">Simulate internet off (demo)</button>
+      <button id="mNet" role="menuitemcheckbox">Show network view (what a hacker sees)</button>
+      <button id="mShot" role="menuitemcheckbox">Screenshot protection</button>
+      <button id="mFp">Verify fingerprint</button>
+      <button id="mSave">Save chat (everyone must agree)</button>
+      <button id="mSos">Emergency SOS (hold 2 seconds)</button>
+      <button id="mEnd" class="bad">End session and wipe</button>
+    </div>
+  </section>
+
+  <!-- ENDED -->
+  <section id="s-ended" class="screen hidden center">
+    <div class="shield ok" aria-hidden="true">&#128293;</div>
+    <h2>Session wiped</h2>
+    <p class="muted" id="endText"></p>
+    <p class="muted">Keys, messages and queues were deleted from memory.</p>
+    <button id="btnAgain" class="primary">Start again</button>
+  </section>
+</div>
+
+<aside id="netPanel" class="net hidden" aria-label="Network view">
+  <h3>Network</h3><button id="netClose" aria-label="Close network view">Close</button><p class="hint">What an eavesdropper on the network sees: only ciphertext, never a key.</p>
+  <div id="netLog" class="netlog"></div>
+</aside>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modalBox"><div id="modalBody"></div><button id="modalClose">Close</button></div></div>
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+import { chooseTransport as c, presenceSummary as p } from "./duolink-transport.mjs";
+let pass = 0, fail = 0; const ok = (n, v) => { v ? pass++ : fail++; console.log((v ? "PASS " : "FAIL ") + n); };
+ok("auto + internet on -> INTERNET (green)", c({ internetUp: true, groupSize: 2 }).mode === "INTERNET");
+ok("auto + internet off, 2 people -> SMS (yellow)", c({ internetUp: false, groupSize: 2 }).light === "yellow");
+ok("auto + internet off, 4 people -> SMS", c({ internetUp: false, groupSize: 4 }).mode === "SMS");
+ok("auto + internet off, 5 people -> QUEUE (internet only)", c({ internetUp: false, groupSize: 5 }).mode === "QUEUE");
+ok("internet back on -> goes back to INTERNET automatically", c({ internetUp: true, groupSize: 3 }).mode === "INTERNET");
+ok("manual SMS while internet is on, 3 people -> SMS", c({ internetUp: true, manual: "SMS", groupSize: 3 }).mode === "SMS");
+ok("manual SMS in a 6 person group is refused with a notice", (r => r.mode === "INTERNET" && /above 4/.test(r.notice))(c({ internetUp: true, manual: "SMS", groupSize: 6 })));
+ok("manual INTERNET with no internet -> QUEUE, never SMS", c({ internetUp: false, manual: "INTERNET", groupSize: 2 }).mode === "QUEUE");
+ok("presence: 2 online 1 SMS in a 3 person chat", JSON.stringify(p([{ via: "INTERNET" }, { via: "INTERNET" }, { via: "SMS" }])) === '{"green":2,"yellow":1,"grey":0}');
+ok("presence: SMS member counts as grey in a 6 person group", p([...Array(5).fill({ via: "INTERNET" }), { via: "SMS" }]).grey === 1);
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
